@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Blog da Escola — completo</title>
+  <style>
+    :root{
+      --bg:#0a0e1a;--card:#11151f;--text:#e6eef8;--muted:#9fb0c8;--accent:#00d4ff;
+      --accent-2:#ffc800;
+    }
+    [data-theme="light"]{
+      --bg:#f6f8fb;--card:#ffffff;--text:#0b1220;--muted:#5a6b7a;--accent:#0066cc;--accent-2:#ffb400;
+    }
+    *{box-sizing:border-box}
+    body{font-family:Inter,Segoe UI,Segoe,Roboto,Helvetica,Arial; margin:0; background:var(--bg); color:var(--text); -webkit-font-smoothing:antialiased;}
+    header{position:fixed;top:0;left:0;right:0;background:rgba(0,0,0,0.15);backdrop-filter:blur(6px);padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:1000}
+    .brand{font-weight:800;letter-spacing:2px;color:var(--accent);}
+    nav{display:flex;align-items:center;gap:8px}
+    main{max-width:1100px;margin:110px auto 80px;padding:0 16px}
+    .hero{text-align:center;margin-bottom:18px}
+    .btn{background:linear-gradient(90deg,var(--accent),var(--accent-2));border:none;color:#041225;padding:8px 14px;border-radius:999px;font-weight:700;cursor:pointer}
+    .btn-ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--text);padding:6px 10px;border-radius:8px;cursor:pointer}
+    .posts{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+    .card{background:var(--card);padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,0.03);display:flex;flex-direction:column;gap:8px}
+    .card img.cover{width:100%;height:180px;object-fit:cover;border-radius:8px}
+    .meta{font-size:13px;color:var(--muted);display:flex;justify-content:space-between;align-items:center}
+    .title{font-weight:800;color:var(--accent);text-transform:uppercase;font-size:14px}
+    .content{color:var(--text);line-height:1.45}
+    .actions{display:flex;gap:8px;align-items:center;margin-top:6px}
+    .attachments img{max-width:100%;border-radius:8px}
+    .comments{margin-top:8px;border-top:1px dashed rgba(255,255,255,0.03);padding-top:8px}
+    .comment{font-size:14px;color:var(--muted);margin-bottom:6px}
+    .comment strong{color:var(--accent-2);font-weight:700;margin-right:6px}
+    .comment-form{display:flex;gap:8px;margin-top:6px}
+    input[type="text"], textarea, input[type="email"], input[type="password"]{background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.04);padding:8px;border-radius:8px;color:var(--text);width:100%}
+    textarea{min-height:90px;resize:vertical}
+    .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(2,6,23,0.6);z-index:2000}
+    .modal .box{background:var(--card);padding:14px;border-radius:10px;width:95%;max-width:640px;border:1px solid rgba(255,255,255,0.03)}
+    .header-right{display:flex;align-items:center;gap:8px}
+    .user-badge{padding:6px 8px;border-radius:8px;background:rgba(255,255,255,0.03);color:var(--accent);font-weight:700}
+    .small{font-size:13px;color:var(--muted)}
+    .progress{height:8px;background:rgba(255,255,255,0.04);border-radius:6px;overflow:hidden}
+    .progress > i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
+    footer{text-align:center;padding:18px;color:var(--muted)}
+    @media(max-width:600px){.posts{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <header>
+    <div style="display:flex;align-items:center;gap:12px">
+      <div class="brand">BLOG</div>
+      <div class="small">E.E. Francisco Inácio Peixoto</div>
+    </div>
+    <div class="header-right" id="headerRight">
+      <button id="themeToggle" class="btn-ghost">🌙</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1 style="margin:0">Blog da Escola</h1>
+      <p class="small">Crie posts, curta, comente e anexe arquivos — tudo em tempo real.</p>
+      <div style="margin-top:12px">
+        <button id="btnAddPost" class="btn">➕ Nova Postagem</button>
+      </div>
+    </section>
+
+    <section>
+      <h2 style="color:var(--accent)">Postagens</h2>
+      <div class="posts" id="postsGrid"></div>
+      <div class="small" id="emptyMessage" style="display:none;margin-top:8px">Ainda não há postagens. Seja o primeiro!</div>
+    </section>
+  </main>
+
+  <!-- Modal: New Post -->
+  <div id="modalForm" class="modal" role="dialog" aria-modal="true">
+    <div class="box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <h3 style="margin:0;color:var(--accent)">Nova Postagem</h3>
+        <button id="closeModal" class="btn-ghost">Fechar</button>
+      </div>
+      <form id="postForm">
+        <label>Autor (opcional)</label>
+        <input id="authorName" type="text" placeholder="Seu nome (substituído se logado)">
+        <label style="margin-top:8px">Título</label>
+        <input id="postTitle" type="text" required placeholder="Título">
+        <label style="margin-top:8px">Conteúdo</label>
+        <textarea id="postText" required placeholder="Escreva..."></textarea>
+        <label style="margin-top:8px">Anexos</label>
+        <input id="postFiles" type="file" multiple accept="image/*,video/*,application/pdf">
+        <div id="filesPreview" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"></div>
+        <div class="progress" id="uploadProgress" style="display:none;margin-top:8px"><i></i></div>
+        <div style="margin-top:10px;display:flex;justify-content:flex-end">
+          <button type="submit" class="btn">Publicar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Auth -->
+  <div id="authModal" class="modal" role="dialog" aria-modal="true">
+    <div class="box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <h3 style="margin:0;color:var(--accent)">Entrar / Criar Conta</h3>
+        <button id="closeAuth" class="btn-ghost">Fechar</button>
+      </div>
+      <label>Email</label>
+      <input id="authEmail" type="email" placeholder="email@exemplo.com">
+      <label style="margin-top:8px">Senha</label>
+      <input id="authPassword" type="password" placeholder="********">
+      <label style="margin-top:8px">Nome (criar conta)</label>
+      <input id="authName" type="text" placeholder="Seu nome">
+      <div style="display:flex;gap:8px;margin-top:10px;justify-content:flex-end">
+        <button id="btnLogin" class="btn-ghost">Entrar</button>
+        <button id="btnRegister" class="btn">Criar conta</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>&copy; 2025 - Blog da Escola</footer>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-app.js";
+  import { getDatabase, ref as dbRef, set, push, onValue, update, remove, runTransaction, get } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-database.js";
+  import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updateProfile, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-auth.js";
+
+  // config: make sure storageBucket is correct for your project
+  const firebaseConfig = {
+    apiKey: "AIzaSyCRZkSRu4B3W1iSJ4f3GKAAI7RpJX84_dg",
+    authDomain: "teste-3f622.firebaseapp.com",
+    databaseURL: "https://teste-3f622-default-rtdb.firebaseio.com",
+    projectId: "teste-3f622",
+    storageBucket: "teste-3f622.appspot.com",
+    messagingSenderId: "227512945130",
+    appId: "1:227512945130:web:e8c1c6795b5a6df8100a93"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+  const auth = getAuth(app);
+
+  const postsRef = dbRef(db, 'Posts');
+  const usersRef = dbRef(db, 'Users');
+
+  // DOM
+  const btnAddPost = document.getElementById('btnAddPost');
+  const modalForm = document.getElementById('modalForm');
+  const closeModal = document.getElementById('closeModal');
+  const postForm = document.getElementById('postForm');
+  const postsGrid = document.getElementById('postsGrid');
+  const emptyMessage = document.getElementById('emptyMessage');
+  const uploadProgress = document.getElementById('uploadProgress');
+  const uploadProgressBar = uploadProgress.querySelector('i');
+  const filesPreview = document.getElementById('filesPreview');
+
+  const authModal = document.getElementById('authModal');
+  const closeAuth = document.getElementById('closeAuth');
+  const btnLogin = document.getElementById('btnLogin');
+  const btnRegister = document.getElementById('btnRegister');
+  const authEmail = document.getElementById('authEmail');
+  const authPassword = document.getElementById('authPassword');
+  const authName = document.getElementById('authName');
+  const headerRight = document.getElementById('headerRight');
+  const themeToggle = document.getElementById('themeToggle');
+
+  // theme
+  function applyTheme(t){
+    if(t==='dark') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', 'light');
+    localStorage.setItem('theme', t);
+    themeToggle.textContent = t==='dark' ? '🌙' : '☀️';
+  }
+  // initialize theme (dark default)
+  const savedTheme = localStorage.getItem('theme') || 'dark';
+  applyTheme(savedTheme);
+  themeToggle.addEventListener('click', ()=> applyTheme(document.documentElement.getAttribute('data-theme')==='light' ? 'dark' : 'light'));
+
+  // modal handlers
+  btnAddPost.addEventListener('click', ()=> {
+    if(!currentUser) return openAuth();
+    modalForm.style.display = 'flex';
+  });
+  closeModal.addEventListener('click', ()=> modalForm.style.display = 'none');
+  closeAuth.addEventListener('click', ()=> authModal.style.display = 'none');
+  window.addEventListener('click', (e)=>{ if(e.target===modalForm) modalForm.style.display='none'; if(e.target===authModal) authModal.style.display='none'; });
+
+  document.getElementById('postFiles').addEventListener('change', (e)=>{
+    filesPreview.innerHTML='';
+    const files = Array.from(e.target.files || []);
+    files.forEach(f => {
+      if(f.type.startsWith('image/')){
+        const img = document.createElement('img');
+        img.style.width='120px'; img.style.height='80px'; img.style.objectFit='cover'; img.style.borderRadius='8px';
+        img.src = URL.createObjectURL(f);
+        filesPreview.appendChild(img);
+      } else {
+        const d = document.createElement('div'); d.textContent = f.name;
+        d.style.padding='6px'; d.style.background='rgba(255,255,255,0.03)'; d.style.borderRadius='6px';
+        filesPreview.appendChild(d);
+      }
+    });
+  });
+
+  // auth state & header
+  let currentUser = null;
+  onAuthStateChanged(auth, user => {
+    currentUser = user;
+    renderHeader();
+    loadPosts();
+  });
+
+  function renderHeader(){
+    headerRight.innerHTML='';
+    if(currentUser){
+      const badge = document.createElement('div');
+      badge.className='user-badge';
+      badge.textContent = currentUser.displayName || currentUser.email;
+      const logout = document.createElement('button');
+      logout.className='btn-ghost';
+      logout.textContent='Sair';
+      logout.addEventListener('click', async ()=> await signOut(auth));
+      headerRight.appendChild(badge);
+      headerRight.appendChild(logout);
+    } else {
+      const login = document.createElement('button');
+      login.className='btn';
+      login.textContent='Entrar / Criar conta';
+      login.addEventListener('click', openAuth);
+      headerRight.appendChild(login);
+    }
+    // keep theme toggle at right
+    headerRight.appendChild(themeToggle);
+  }
+
+  function openAuth(){ authModal.style.display='flex'; }
+
+  // login
+  btnLogin.addEventListener('click', async ()=>{
+    const email = authEmail.value.trim();
+    const pass = authPassword.value.trim();
+    if(!email||!pass) return alert('Preencha email e senha.');
+    try{
+      await signInWithEmailAndPassword(auth, email, pass);
+      authModal.style.display='none';
+      authEmail.value = authPassword.value = authName.value = '';
+    } catch(e){
+      alert('Erro ao entrar: ' + e.message);
+    }
+  });
+
+  // register with unique displayName check
+  btnRegister.addEventListener('click', async ()=>{
+    const email = authEmail.value.trim();
+    const pass = authPassword.value.trim();
+    const name = authName.value.trim();
+    if(!email||!pass||!name) return alert('Preencha nome, email e senha para criar conta.');
+
+    try{
+      const snap = await get(usersRef);
+      const users = snap.val() || {};
+      for(const uid in users){
+        if(users[uid].displayName && users[uid].displayName.toLowerCase() === name.toLowerCase()){
+          return alert('Este nome já está sendo usado. Escolha outro.');
+        }
+      }
+      const cred = await createUserWithEmailAndPassword(auth, email, pass);
+      await updateProfile(cred.user, { displayName: name });
+      await set(dbRef(db, `Users/${cred.user.uid}`), { displayName: name, email: email, createdAt: new Date().toLocaleString('pt-BR') });
+      alert('Conta criada!');
+      authModal.style.display='none';
+      authEmail.value = authPassword.value = authName.value = '';
+    } catch(e){
+      alert('Erro ao criar conta: ' + e.message);
+    }
+  });
+
+  // escape helper
+  function escapeHtml(s){ if(!s && s!==0) return ''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;'); }
+
+  // create post card
+  function createPostCard(post, id){
+    const card = document.createElement('article');
+    card.className='card';
+
+    // cover image
+    if(post.attachments){
+      const first = Object.values(post.attachments || {})[0];
+      if(first && first.contentType && first.contentType.startsWith('image/')){
+        const img = document.createElement('img');
+        img.className='cover';
+        img.src = first.url;
+        card.appendChild(img);
+      }
+    }
+
+    const title = document.createElement('div'); title.className='title'; title.innerHTML = escapeHtml(post.titulo || '');
+    const meta = document.createElement('div'); meta.className='meta'; meta.innerHTML = `<span>👤 ${escapeHtml(post.autor||'')}</span><span>📅 ${escapeHtml(post.data||'')}</span>`;
+    const text = document.createElement('div'); text.className='content'; text.innerHTML = escapeHtml(post.conteudo || '');
+
+    // actions
+    const actions = document.createElement('div'); actions.className='actions';
+
+    // like button (toggle per-user) - formatted
+    const likeBtn = document.createElement('button');
+    likeBtn.className = 'btn-ghost';
+    likeBtn.title = 'Curtir';
+    const likeCount = (post.curtidas && post.curtidas.total) || 0;
+    likeBtn.textContent = `❤ ${likeCount}`;
+
+    likeBtn.addEventListener('click', async () => {
+      if(!currentUser) return openAuth();
+      const likesRef = dbRef(db, `Posts/${id}/curtidas`);
+      await runTransaction(likesRef, (c) => {
+        if(!c) c = { total:0, usuarios:{} };
+        if(!c.usuarios) c.usuarios = {};
+        const uid = currentUser.uid;
+        if(c.usuarios[uid]){
+          delete c.usuarios[uid];
+          c.total = Math.max(0, (c.total||1)-1);
+        } else {
+          c.usuarios[uid] = true;
+          c.total = (c.total||0)+1;
+        }
+        return c;
+      }).catch(err => console.error('Erro curtir:', err));
+    });
+
+    const commentBtn = document.createElement('button'); commentBtn.className='btn-ghost'; commentBtn.textContent='💬 Comentar';
+
+    // delete button (only visible to creator)
+    const deleteBtn = document.createElement('button'); deleteBtn.className='btn-ghost'; deleteBtn.textContent='🗑️ Excluir';
+    deleteBtn.addEventListener('click', ()=> deletePostWithAttachments(id, post));
+
+    actions.appendChild(likeBtn);
+    actions.appendChild(commentBtn);
+    if(currentUser && post.criador && currentUser.uid === post.criador){
+      actions.appendChild(deleteBtn);
+    }
+
+    // attachments
+    const attachments = document.createElement('div'); attachments.className='attachments';
+    if(post.attachments){
+      Object.values(post.attachments).forEach(fm => {
+        if(fm.contentType && fm.contentType.startsWith('image/')){
+          const i = document.createElement('img'); i.src = fm.url; i.style.maxWidth='100%'; i.style.borderRadius='8px'; attachments.appendChild(i);
+        } else if(fm.contentType && fm.contentType.startsWith('video/')){
+          const vid = document.createElement('video'); vid.controls = true; vid.style.maxWidth='100%';
+          const s = document.createElement('source'); s.src=fm.url; s.type=fm.contentType; vid.appendChild(s); attachments.appendChild(vid);
+        } else {
+          const a = document.createElement('a'); a.href = fm.url; a.target='_blank'; a.rel='noopener'; a.textContent = fm.name; attachments.appendChild(a);
+        }
+      });
+    }
+
+    // comments list and form
+    const commentsDiv = document.createElement('div'); commentsDiv.className='comments';
+    const list = document.createElement('div'); list.className='comments-list';
+    if(post.comentarios){
+      Object.values(post.comentarios).forEach(c => {
+        const cd = document.createElement('div'); cd.className='comment'; cd.innerHTML = `<strong>${escapeHtml(c.autor)}</strong>: ${escapeHtml(c.texto)}`; list.appendChild(cd);
+      });
+    }
+
+    const cform = document.createElement('div'); cform.className='comment-form';
+    const cin = document.createElement('input'); cin.type='text'; cin.placeholder='Escreva um comentário...';
+    const csend = document.createElement('button'); csend.className='btn'; csend.textContent='Enviar';
+    csend.addEventListener('click', async ()=>{
+      if(!currentUser) return openAuth();
+      const v = cin.value.trim(); if(!v) return;
+      const cref = dbRef(db, `Posts/${id}/comentarios`); const nr = push(cref);
+      await set(nr, { autor: currentUser.displayName || currentUser.email, texto: v, data: new Date().toLocaleString('pt-BR') });
+      cin.value='';
+    });
+    cform.appendChild(cin); cform.appendChild(csend);
+
+    commentsDiv.appendChild(list); commentsDiv.appendChild(cform);
+
+    // assemble
+    card.appendChild(title); card.appendChild(meta); card.appendChild(text);
+    if(attachments.children.length) card.appendChild(attachments);
+    card.appendChild(actions); card.appendChild(commentsDiv);
+
+    return card;
+  }
+
+  // load posts realtime
+  function loadPosts(){
+    onValue(postsRef, snap => {
+      const data = snap.val();
+      postsGrid.innerHTML='';
+      if(!data){ emptyMessage.style.display='block'; return; }
+      emptyMessage.style.display='none';
+      const entries = Object.entries(data).reverse();
+      entries.forEach(([id, post]) => {
+        const card = createPostCard(post, id);
+        postsGrid.appendChild(card);
+      });
+    }, err => console.error('Erro lendo posts:', err));
+  }
+
+  // delete with attachments (only creator)
+  async function deletePostWithAttachments(id, post){
+    if(!currentUser || post.criador !== currentUser.uid) return alert('Você não tem permissão para excluir este post.');
+    if(!confirm('Confirma exclusão desta postagem?')) return;
+    try{
+      if(post.attachments){
+        const entries = Object.entries(post.attachments);
+        for(const [k, meta] of entries){
+          if(meta && meta.path){
+            try{ await deleteObject(storageRef(storage, meta.path)); } catch(e){ console.warn('Erro apagar arquivo', e); }
+          }
+        }
+      }
+      await remove(dbRef(db, `Posts/${id}`));
+    } catch(e){
+      console.error('Erro ao deletar post:', e);
+      alert('Erro ao deletar. Veja console.');
+    }
+  }
+
+  // post creation: skeleton -> upload -> attach metadata
+// post creation: skeleton -> base64 + compress -> attach metadata
+postForm.addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const authorField = document.getElementById('authorName').value.trim();
+  const title = document.getElementById('postTitle').value.trim();
+  const text = document.getElementById('postText').value.trim();
+  const files = document.getElementById('postFiles').files;
+
+  if(!title || !text) return alert('Preencha título e conteúdo.');
+
+  const author = currentUser ? (currentUser.displayName || currentUser.email) : (authorField || 'Visitante');
+  const newPostRef = push(postsRef);
+  const postId = newPostRef.key;
+  const createdAt = new Date().toLocaleString('pt-BR');
+
+  const skeleton = { 
+    autor: author,
+    titulo: title,
+    conteudo: text,
+    data: createdAt,
+    criador: currentUser ? currentUser.uid : null,
+    curtidas: { total:0, usuarios:{} },
+    comentarios: {},
+    attachments: {}
+  };
+
+  try {
+    await set(newPostRef, skeleton);
+
+    if(files && files.length > 0){
+      uploadProgress.style.display = 'block';
+
+      for(let i = 0; i < files.length; i++){
+        const file = files[i];
+
+        if(file.type.startsWith("image/")) {
+
+          // compressão + base64
+          const base64 = await compressImageToBase64(file, 0.9);
+
+          const fileKey = `file_${Date.now()}_${i}`;
+          const attachRef = dbRef(db, `Posts/${postId}/attachments/${fileKey}`);
+
+          await set(attachRef, {
+            name: file.name,
+            url: base64,
+            contentType: file.type,
+            size: file.size
+          });
+
+        } else {
+          alert("Apenas imagens são suportadas em Base64.");
+        }
+      }
+
+      uploadProgress.style.display = 'none';
+    }
+
+    postForm.reset();
+    filesPreview.innerHTML = '';
+    modalForm.style.display = 'none';
+
+  } catch(err){
+    console.error('Erro ao criar post:', err);
+    alert('Erro ao criar postagem. Veja console.');
+    uploadProgress.style.display='none';
+  }
+});
+
+  // start
+  loadPosts();
+  renderHeader();
+
+</script>
+</body>
+</html>
